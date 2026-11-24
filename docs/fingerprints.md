@@ -3,8 +3,7 @@
 [README](../README.md) · [Usage](usage.md) · [Policies](policies.md)
 
 Rules are embedded in the binary. Use `webscan --techs` to list its catalog.
-The development catalog contains 46 technologies across ten categories.
-The v0.3.0 release baseline contains 23.
+The v0.4.0 catalog contains 46 technologies across ten categories.
 
 ## Evidence
 

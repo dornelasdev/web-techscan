@@ -1,102 +1,46 @@
 # Changelog
 
-## Unreleased
+## v0.4.0 — 2026-11-24
 
-- Added initial Swiper inference from paired slide defaults and event/module
-  initialization in one collected JS asset. Requires `--assets`; no class-only,
-  CSS-only, version or other-technology implications.
-  Catalog: 46 technologies across ten categories.
+Broader stack coverage and more control over asset inspection. The bundled
+catalog contains 46 technologies across ten categories.
 
-- Added initial htmx inference through independent 1.x/2.x and 4.x runtime rules.
-  Each requires paired header-construction/config-lookup structures in one JS
-  asset with `--assets`. No directive-only, version or backend implication.
-- Added initial Alpine.js inference from paired initialization dispatches and core
-  API members in one collected JS asset. Requires `--assets`; no directive-only,
-  version, Vue or backend implication.
-- Added initial Astro inference from final-page generator metadata or structured
-  hydration-island markup. No `--assets` requirement, version/rendering-mode or
-  other-technology implications.
-- Expanded lazySizes matching to readable core API objects with one leading block
-  comment. Both configuration and complete ordered API markers remain required.
-- Expanded Modernizr inference with paired 3.x-shaped core configuration and
-  test-registration structures in one accepted JS asset. Retains the same finding
-  and 2.x rule; no version reporting, implications or collection changes.
-- Expanded combined regressions for jQuery, lazySizes and Modernizr alongside
-  downloaded/inline Bootstrap and Tailwind CSS, including source isolation,
-  optional failures, shared request limits and independent inline CSS limits.
-- Added initial Modernizr inference from paired 2.x-shaped factory and prefix
-  metadata in one accepted JavaScript asset. Requires `--assets`; no generic
-  API/class-name fallback, version reporting, implications or extra requests.
-- Added initial lazySizes inference from paired configuration initialization and
-  core API mappings in one accepted JavaScript asset. Requires `--assets`; no
-  filename/class-name fallback, version reporting, implications or extra requests.
-- Added bounded inline CSS inspection with `--assets` for existing Bootstrap and
-  Tailwind fingerprints, with separate `inline_css`/block-number evidence and
-  status metadata. Limits: 20 eligible blocks, 512 KiB each, 1 MiB retained total.
-  No extra requests, style-attribute matching, cross-block joins or JS execution.
-- Added repeatable `--asset-origin` for explicit additional asset origins with
-  `--assets`, plus configured-origin metadata. Shared request/byte/time limits,
-  normal TLS/MIME checks and no asset redirects or credential forwarding remain.
-  HTTPS pages cannot collect HTTP assets.
-- Added skipped external asset-origin summaries with `--assets`, including
-  script/stylesheet declaration counts and a separate 20-origin truncation flag
-  in terminal/JSON output. No external fetching or additional requests.
-- Added inferred shadcn/ui-derived Sidebar identification from three paired
-  final-page HTML groups. No `--assets` requirement, generic button/card fallback,
-  cookie matching, Tailwind/Radix implications, version reporting or extra requests.
-- Added initial Radix UI inference from Popover or Tooltip variable-mapping
-  objects in an accepted JavaScript capture. Requires `--assets`; no generic
-  attribute/prefix fallback, version reporting, React/Tailwind/shadcn implications,
-  or collection-policy changes.
-- Added initial Tailwind CSS inference from paired v3.4-shaped banner/preflight
-  or v4.1-shaped banner/translate CSS markers in one accepted stylesheet.
-  Requires `--assets`; no class-name fallback, version reporting, Radix/shadcn
-  implications, or collection-policy changes.
-- Added OpenResty Server-header detection for its bare identity or a four-part
-  numeric version. No automatic nginx/Lua/LuaJIT implications, version reporting,
-  or additional requests.
-- Added LiteSpeed-family Server-header detection for the bare identity and the
-  reviewed three-part-version-plus-Open form. No edition, language, framework,
-  cache or WAF inference, version reporting, or additional requests.
-- Added Uvicorn and Gunicorn detection from complete, unversioned final-page
-  Server headers. No Python/framework implications, version reporting, or
-  additional requests.
-- Added initial FastAPI inference from default-branded Swagger UI or ReDoc
-  HTML templates in the final page. No Python implication, documentation/schema
-  discovery, version reporting, or additional requests.
-- Added initial Fiber framework detection from a complete, unversioned Server
-  header. The header is opt-in in Fiber; no Go implication, generic error-body
-  matching, version reporting, or extra requests.
-- Added Caddy detection from a complete Server header and conservative inference
-  from a standalone default-shaped HTTP Via value. No Go/framework implication,
-  version reporting, topology reconstruction, or extra requests.
-- Added Python inferred from Django and Ruby inferred from Ruby on Rails,
-  with framework provenance. No independent language rules or extra requests.
-- Added Jetty server-header detection for complete parenthesized release banners.
-  No Java or framework implication, version reporting, or extra requests.
-- Added Kestrel detection from its complete, unversioned Server header.
-  No ASP.NET Core/C#/.NET implication, version reporting, or extra requests.
-- Added inferred ASP.NET Core identification from a default-shaped antiforgery
-  cookie name paired with a hidden `__RequestVerificationToken` input. No
-  language/server implications, token validation, or extra requests.
-- Added Apache Tomcat header detection and status-gated error-page inference.
-  Header findings are detected; matching HTML on HTTP 4xx/5xx responses is inferred.
-  No Java implication or extra requests.
-- Added optional final-response status ranges for page fingerprint rules.
-- Tightened Apache banner matching: module tokens require an Apache version,
-  preventing `Apache Tomcat/version` from being interpreted as Apache HTTP Server.
-- Added Spring Boot identification from Actuator API media types (`detected`)
-  and paired Whitelabel error-page markers on HTTP 4xx/5xx (`inferred`). No path
-  probes, language/server implications or extra requests.
-- Added opt-in `--prefer-html` for page requests and followed page redirects.
-  Defaults and asset headers remain unchanged; no fallback requests or path probes.
-- Expanded regressions for combined backend provenance, status-gated error
-  fingerprints, and negotiated HTML with separate JS/CSS asset evidence.
-- Expanded combined Caddy/Fiber/FastAPI/Uvicorn/Gunicorn regressions, including
-  page findings preserved through asset failures and redirect/asset isolation.
-- Added combined Bootstrap/Tailwind/Radix/shadcn regressions for shared/separate
-  assets, partial evidence, optional failures and copy-safe report provenance.
-- The development catalog contains 42 technologies across ten categories.
+### Added
+
+- `--asset-origin` allows directly referenced assets from explicitly selected
+  origins. With `--assets`, reports list skipped external origins and their
+  declaration counts. All allowed origins share the existing request, byte,
+  and time limits.
+- `--assets` inspects bounded inline CSS for Bootstrap and Tailwind CSS.
+  Evidence identifies the style block by number. The limits are 20 eligible
+  blocks, 512 KiB per block, and 1 MiB retained in total.
+- `--prefer-html` sends an HTML preference on page requests and page redirects.
+- Added Astro generator and hydration markup, plus Alpine.js, htmx, Swiper,
+  lazySizes, and Modernizr from captured JavaScript. htmx has separate rules
+  for reviewed 1.x/2.x and 4.x runtime shapes. Modernizr has separate 2.x and
+  3.x rules, and lazySizes covers compact and documented readable builds.
+- Added Tailwind CSS from generated stylesheets, Radix UI from Popover or
+  Tooltip JavaScript mappings, and shadcn/ui from structured Sidebar markup.
+- Added ASP.NET Core, FastAPI, Fiber, and Spring Boot fingerprints. Spring
+  Boot and Apache Tomcat can use status-gated final-page error markup.
+- Added web server coverage for Apache Tomcat, Caddy, Gunicorn, Jetty, Kestrel,
+  LiteSpeed, OpenResty, and Uvicorn. Caddy also has a standalone Via-header
+  inference rule.
+- Added Python inference from Django and Ruby inference from Ruby on Rails.
+  Both findings carry the supporting framework's identity.
+
+### Changed
+
+- Tightened Apache HTTP Server matching. Module banners require an Apache
+  version to avoid confusing an Apache Tomcat banner with Apache HTTP Server.
+- Kept JSON schema version 1. Asset reports add configured and skipped origin
+  metadata and inline CSS collection details. Inline evidence adds
+  `style_block`. Existing asset evidence uses `asset_url`.
+- Expanded mixed stack regressions for page and asset evidence, optional
+  collection failures, shared limits, and URL redaction.
+
+Build locally from source. See [usage](docs/usage.md), [collection
+policies](docs/policies.md), and [fingerprint coverage](docs/fingerprints.md).
 
 ## v0.3.0 — 2026-10-16
 

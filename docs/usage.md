@@ -11,10 +11,10 @@ go build -buildvcs=false -o bin/webscan .
 ./bin/webscan --version
 ```
 
-Default builds report `webscan dev`. To label a build of the v0.3.0 source:
+Default builds report `webscan dev`. To label a build of the v0.4.0 source:
 
 ```sh
-go build -buildvcs=false -ldflags "-X main.version=v0.3.0" -o bin/webscan .
+go build -buildvcs=false -ldflags "-X main.version=v0.4.0" -o bin/webscan .
 ```
 
 Use that version label only for the matching release source. Tags do not set
@@ -233,6 +233,8 @@ rule validation, positive/near-miss detections, inference, redirects, mixed
 frontend/network stacks, JS/CSS isolation, optional failures, privacy, and output
 contracts. Combined frontend checks include Angular HTML/JS and React
 client/ReactDOM evidence, split indicators and oversized captures.
+The mixed frontend CLI check covers Astro HTML, Alpine.js, htmx, and Swiper
+in a shared script, a separate Tailwind stylesheet, and an optional script failure.
 Astro checks cover independent generator/island HTML rules, empty-valued/bare
 `ssr`, same-tag boundaries, partial/reordered markup, source/redirect isolation,
 one finding with both evidence records, optional failures and independent assets.

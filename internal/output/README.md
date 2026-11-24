@@ -31,15 +31,15 @@ Categories currently include `framework`, `javascript_framework`, `javascript_li
 `ui_framework`, `cms`, `language`, `web_server`, `cdn`, `load_balancer`, and `waf`.
 New category strings may be added; consumers should preserve unknown values.
 Category assignments are catalog metadata and may be refined between releases;
-use technology IDs as identity keys. In v0.3.0, Angular, React, and Vue use
+use technology IDs as identity keys. Alpine.js, Angular, React, and Vue use
 `javascript_framework` in scan and catalog JSON. `framework` covers web/full-stack
 frameworks, including Next.js and Nuxt. Category membership does not add findings,
 change evidence states or establish a rendering mode or backend language.
 No `group` field is added. `javascript_framework` is displayed as JavaScript
 framework in findings and JavaScript frameworks in the catalog.
 `javascript_library` is displayed as JavaScript library in findings and
-JavaScript libraries in the catalog. jQuery content evidence remains inferred;
-it does not establish execution or report a version.
+JavaScript libraries in the catalog. htmx, jQuery, lazySizes, Modernizr, and
+Swiper content evidence is inferred.
 `ui_framework` is displayed as UI framework in findings and UI frameworks in the
 catalog. Bootstrap/Tailwind CSS and Radix UI JavaScript evidence remains inferred,
 not proof of applied styles or execution.

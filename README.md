@@ -37,7 +37,7 @@ guarantees. Missing findings do not establish that a technology is absent.
 
 ## Coverage
 
-The development catalog includes 46 technologies across ten categories:
+The v0.4.0 catalog includes 46 technologies across ten categories:
 web frameworks, JavaScript frameworks, JavaScript libraries, UI frameworks, CMSs,
 languages, web servers, CDN/edge providers, load balancers, and WAFs.
 `--techs` organizes these under Web development and Infrastructure.
@@ -59,8 +59,7 @@ There is no crawling, JavaScript execution, version extraction, bulk scanning,
 or vulnerability testing. Findings describe exposed signals; intermediaries
 and error pages can hide the application stack.
 
-Release baseline: **v0.3.0**. Development additions are unreleased.
-See [CHANGELOG.md](CHANGELOG.md).
+See the [v0.4.0 release notes](CHANGELOG.md#v040--2026-11-24).
 
 ## Documentation
 
