@@ -14,6 +14,26 @@ import (
 	"webscan/internal/output"
 )
 
+func TestTLSMetadataCopyAndTerminalSafety(t *testing.T) {
+	const issuer = "Test CA\nextra\u202eline\x1b"
+	info := &fetch.TLSInfo{Version: "TLS 1.3", Issuer: issuer}
+	report := output.NewReport(fetch.Snapshot{TLS: info}, nil, 1)
+	info.Issuer = "changed snapshot"
+	redacted := report.RedactQueries()
+	redacted.TLS.Issuer = "changed report"
+	if report.TLS.Issuer != issuer {
+		t.Fatal("mutating the snapshot or redacted copy changed the report")
+	}
+	var text bytes.Buffer
+	if err := output.Terminal(&text, report, false); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(text.String(), "Certificate issuer: Test CA�extra�line�\n") ||
+		strings.Contains(text.String(), "Certificate expires:") {
+		t.Errorf("unexpected TLS rendering: %q", &text)
+	}
+}
+
 func sampleReport() output.Report {
 	return output.NewReport(fetch.Snapshot{
 		OriginalURL: "http://example.test/", FinalURL: "https://example.test/", StatusCode: 200,

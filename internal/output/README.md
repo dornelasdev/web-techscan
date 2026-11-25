@@ -25,6 +25,14 @@ exit code too.
 | `redirects` | array | Followed hops in request order, each with `from_url`, `to_url`, and `status_code` |
 | `findings` | array | Findings ordered by technology ID |
 | `assets` | object, optional | Bounded collection metadata when `--assets` is enabled; omitted by default |
+| `tls` | object, optional | Connection and certificate metadata when `--tls` is enabled for a final HTTPS response |
+
+The `tls` object contains `version` (the negotiated TLS version), `issuer`
+(the leaf certificate's issuer name), and `not_after` (expiry in RFC 3339 UTC).
+Certificate fields are present when available. The object is omitted by default
+and for a final HTTP response. It describes the connection used to retrieve the
+final page. Redirects and asset requests contribute no TLS metadata, and these
+fields do not produce technology findings.
 
 Each finding contains `id`, `name`, `category`, `state`, and `evidence`.
 Categories currently include `framework`, `javascript_framework`, `javascript_library`,

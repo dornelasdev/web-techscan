@@ -35,6 +35,7 @@ updates, and prebuilt distribution are not provided.
 ./bin/webscan --no-color https://example.com
 ./bin/webscan --json https://example.com
 ./bin/webscan --prefer-html https://example.com
+./bin/webscan --tls --json https://example.com
 ./bin/webscan --assets --redact-query --json https://example.com
 ./bin/webscan --assets --asset-budget expanded --json https://example.com
 ./bin/webscan --assets --asset-kind js --json https://example.com
@@ -57,6 +58,7 @@ help. URLs containing credentials are rejected; fragments are removed.
 | `--techs` | false | List bundled technologies without network access. |
 | `--json` | false | Render a scan report or catalog as JSON. |
 | `--prefer-html` | false | Prefer HTML for page requests, not assets. |
+| `--tls` | false | Show TLS version, certificate issuer, and expiry for the final HTTPS response. |
 | `--assets` | false | Inspect eligible JS/CSS assets and inline CSS; list skipped external origins. |
 | `--asset-budget standard\|expanded` | standard | Select asset payload limits; requires `--assets`. |
 | `--asset-kind js\|css` | Both | Inspect only scripts or only CSS, including inline styles for CSS. Requires `--assets`. |
@@ -87,6 +89,13 @@ This can expose HTML signals when a server otherwise selects JSON. It does not
 execute JavaScript or guarantee HTML. Servers may ignore it or return HTTP 406;
 the returned response is inspected normally, without a fallback request.
 Findings describe that selected representation, not all representations of a URL.
+
+### TLS and certificate details
+
+`--tls` adds the negotiated TLS version and the leaf certificate's issuer and
+expiration time to the scan report. It uses the connection to the final HTTPS
+response. An HTTP final response omits these details. The issuer may describe
+the certificate used by a CDN or a proxy. TLS details are separate from findings.
 
 ### Asset kind filter
 
@@ -180,7 +189,7 @@ finding, respectively. Listing them does not mean they have direct language rule
 
 `--techs` rejects a URL, `--version`, and explicitly supplied scan options:
 `--timeout`, `--max-redirects`, `--max-body`, `--max-encoded-body`,
-`--allow-http-downgrade`, `--prefer-html`, `--assets`, `--asset-budget`,
+`--allow-http-downgrade`, `--prefer-html`, `--tls`, `--assets`, `--asset-budget`,
 `--asset-kind`, `--asset-origin`, and `--redact-query`.
 Explicit false values are also rejected. Color options are accepted; catalog
 output always remains plain.

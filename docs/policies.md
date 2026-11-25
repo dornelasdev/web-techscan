@@ -51,6 +51,13 @@ HTTP error statuses are retained for inspection and identified as
 `http_error_response`. Other statuses use `final_response`; this does not prove
 that an origin application was reached.
 
+### TLS metadata
+
+`--tls` reads the negotiated version, leaf issuer, and expiry from the existing
+connection after the final HTTPS response is received. Normal certificate and
+hostname verification apply. The report omits redirect and asset certificates.
+Certificate or hostname verification failures still fail the scan.
+
 ### Redirects
 
 - Require HTTP(S) URLs; reject embedded credentials and remove fragments.

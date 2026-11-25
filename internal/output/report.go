@@ -4,6 +4,7 @@ package output
 import (
 	"slices"
 	"strings"
+	"time"
 
 	"webscan/internal/detect"
 	"webscan/internal/fetch"
@@ -22,6 +23,13 @@ type Report struct {
 	Redirects     []Redirect   `json:"redirects"`
 	Findings      []Finding    `json:"findings"`
 	Assets        *AssetReport `json:"assets,omitempty"`
+	TLS           *TLSReport   `json:"tls,omitempty"`
+}
+
+type TLSReport struct {
+	Version  string    `json:"version"`
+	Issuer   string    `json:"issuer,omitempty"`
+	NotAfter time.Time `json:"not_after,omitzero"`
 }
 
 type Redirect struct {
@@ -68,6 +76,9 @@ func NewReport(snapshot fetch.Snapshot, findings []detect.Finding, catalogSize i
 	}
 	if snapshot.StatusCode >= 400 {
 		report.ResponseScope = "http_error_response"
+	}
+	if info := snapshot.TLS; info != nil {
+		report.TLS = &TLSReport{Version: info.Version, Issuer: info.Issuer, NotAfter: info.NotAfter}
 	}
 	for _, redirect := range snapshot.Redirects {
 		report.Redirects = append(report.Redirects, Redirect{
@@ -118,6 +129,10 @@ func (r Report) RedactQueries() Report {
 			copy.Items[i].URL = redactURLQuery(copy.Items[i].URL)
 		}
 		r.Assets = &copy
+	}
+	if r.TLS != nil {
+		copy := *r.TLS
+		r.TLS = &copy
 	}
 	r.Findings = slices.Clone(r.Findings)
 	for i := range r.Findings {

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"strings"
+	"time"
 	"unicode"
 
 	"webscan/internal/detect"
@@ -30,6 +31,16 @@ func Terminal(w io.Writer, report Report, color bool) error {
 	}
 	if report.ResponseScope == "http_error_response" {
 		fmt.Fprintln(&text, "Findings describe the returned HTTP error page.")
+	}
+	if info := report.TLS; info != nil {
+		fmt.Fprintf(&text, "TLS: %s\n", plain(info.Version))
+		if info.Issuer != "" {
+			fmt.Fprintf(&text, "  Certificate issuer: %s\n", plain(info.Issuer))
+		}
+		if !info.NotAfter.IsZero() {
+			fmt.Fprintf(&text, "  Certificate expires: %s\n", info.NotAfter.UTC().Format(time.RFC3339))
+		}
+		fmt.Fprintln(&text)
 	}
 	if assets := report.Assets; assets != nil {
 		scope := "direct same-origin scope"

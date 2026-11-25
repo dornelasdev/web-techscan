@@ -35,6 +35,7 @@ Options:
   --json                    Print a JSON scan report or technology catalog
   --redact-query            Redact URL queries in scan reports (default false)
   --prefer-html             Prefer HTML responses for pages, not assets (default false)
+  --tls                     Show TLS and certificate details for the final HTTPS response
   --assets                  Inspect bounded JS/CSS assets and inline CSS; list skipped origins
   --asset-budget profile    Asset budget: standard or expanded (default standard; requires --assets)
   --asset-kind kind         Inspect only js or css (default both; requires --assets)
@@ -79,6 +80,7 @@ func Run(args []string, stdout, stderr io.Writer, version string) int {
 	flags.Int64Var(&options.MaxEncodedBodyBytes, "max-encoded-body", options.MaxEncodedBodyBytes, "Maximum body size before decoding")
 	flags.BoolVar(&options.AllowHTTPDowngrade, "allow-http-downgrade", options.AllowHTTPDowngrade, "Allow HTTPS-to-HTTP redirects")
 	flags.BoolVar(&options.PreferHTML, "prefer-html", options.PreferHTML, "Prefer HTML responses for page requests")
+	flags.BoolVar(&options.IncludeTLS, "tls", options.IncludeTLS, "Show TLS and certificate details for the final HTTPS response")
 
 	if err := flags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
@@ -106,7 +108,7 @@ func Run(args []string, stdout, stderr io.Writer, version string) int {
 				redactionFlag = true
 			}
 			switch f.Name {
-			case "timeout", "max-redirects", "max-body", "max-encoded-body", "allow-http-downgrade", "prefer-html", "assets", "asset-budget", "asset-kind", "asset-origin":
+			case "timeout", "max-redirects", "max-body", "max-encoded-body", "allow-http-downgrade", "prefer-html", "tls", "assets", "asset-budget", "asset-kind", "asset-origin":
 				if fetchFlag == "" {
 					fetchFlag = f.Name
 				}
@@ -125,15 +127,20 @@ func Run(args []string, stdout, stderr io.Writer, version string) int {
 	if err != nil {
 		return usageError(stderr, err.Error())
 	}
-	var budgetExplicit, kindExplicit bool
+	var budgetExplicit, kindExplicit, tlsExplicit bool
 	flags.Visit(func(f *flag.Flag) {
 		switch f.Name {
 		case "asset-budget":
 			budgetExplicit = true
 		case "asset-kind":
 			kindExplicit = true
+		case "tls":
+			tlsExplicit = true
 		}
 	})
+	if tlsExplicit && (*showVersion || flags.NArg() != 1) {
+		return usageError(stderr, "--tls requires a URL scan")
+	}
 	if budgetExplicit && (!*collectAssets || *showVersion) {
 		return usageError(stderr, "--asset-budget requires a scan with --assets")
 	}

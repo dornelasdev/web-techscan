@@ -3,6 +3,7 @@ package fetch
 
 import (
 	"context"
+	"crypto/tls"
 	"errors"
 	"fmt"
 	"math"
@@ -24,6 +25,7 @@ type Options struct {
 	MaxEncodedBodyBytes int64 // Final-response bytes before content decoding.
 	AllowHTTPDowngrade  bool  // Opt in to HTTPS-to-HTTP redirects, not insecure TLS.
 	PreferHTML          bool  // Set an HTML-preferring Accept header on page requests only.
+	IncludeTLS          bool  // Capture a summary of the final HTTPS connection.
 }
 
 func DefaultOptions() Options {
@@ -42,7 +44,14 @@ type Redirect struct {
 	StatusCode int
 }
 
-// Snapshot contains only the final response's detection inputs. Set-Cookie
+// TLSInfo summarizes the connection and its leaf certificate.
+type TLSInfo struct {
+	Version  string
+	Issuer   string
+	NotAfter time.Time
+}
+
+// Snapshot contains final-response inputs and report metadata. Set-Cookie
 // headers are excluded; CookieNames holds their deduplicated names instead.
 type Snapshot struct {
 	OriginalURL string
@@ -52,6 +61,7 @@ type Snapshot struct {
 	CookieNames []string
 	Body        []byte
 	Redirects   []Redirect
+	TLS         *TLSInfo
 }
 
 // Client reuses connections while keeping each fetch's redirect state separate.
@@ -164,7 +174,7 @@ func (c *Client) Fetch(ctx context.Context, rawURL string) (*Snapshot, error) {
 	headers := resp.Header.Clone()
 	headers.Del("Set-Cookie")
 
-	return &Snapshot{
+	snapshot := &Snapshot{
 		OriginalURL: target.String(),
 		FinalURL:    resp.Request.URL.String(),
 		StatusCode:  resp.StatusCode,
@@ -172,5 +182,14 @@ func (c *Client) Fetch(ctx context.Context, rawURL string) (*Snapshot, error) {
 		CookieNames: cookieNames,
 		Body:        body,
 		Redirects:   redirects,
-	}, nil
+	}
+	if state := resp.TLS; c.options.IncludeTLS && resp.Request.URL.Scheme == "https" && state != nil {
+		snapshot.TLS = &TLSInfo{Version: tls.VersionName(state.Version)}
+		if len(state.PeerCertificates) > 0 && state.PeerCertificates[0] != nil {
+			leaf := state.PeerCertificates[0]
+			snapshot.TLS.Issuer = leaf.Issuer.String()
+			snapshot.TLS.NotAfter = leaf.NotAfter.UTC()
+		}
+	}
+	return snapshot, nil
 }
