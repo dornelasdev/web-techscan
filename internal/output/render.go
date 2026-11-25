@@ -38,6 +38,9 @@ func Terminal(w io.Writer, report Report, color bool) error {
 		}
 		fmt.Fprintf(&text, "Assets: %s — %d collected / %d attempted (%s)\n",
 			plain(assets.Status), assets.Collected, assets.Attempted, scope)
+		if assets.KindFilter != "" {
+			fmt.Fprintf(&text, "  Asset kind filter: %s\n", plain(assets.KindFilter))
+		}
 		if len(assets.AllowedOrigins) > 0 {
 			fmt.Fprintln(&text, "  Allowed asset origins (configured; references only):")
 			for _, origin := range assets.AllowedOrigins {

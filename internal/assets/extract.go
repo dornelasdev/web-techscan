@@ -24,6 +24,32 @@ const (
 	Stylesheet Kind = "stylesheet"
 )
 
+// KindFilter restricts inspection to one asset kind. The zero value allows both.
+type KindFilter string
+
+const (
+	ScriptsOnly     KindFilter = "js"
+	StylesheetsOnly KindFilter = "css"
+)
+
+// ParseKindFilter accepts the two explicit CLI values.
+func ParseKindFilter(value string) (KindFilter, error) {
+	switch filter := KindFilter(value); filter {
+	case ScriptsOnly, StylesheetsOnly:
+		return filter, nil
+	default:
+		return "", errors.New("asset-kind must be js or css")
+	}
+}
+
+func (f KindFilter) validate() error {
+	if f == "" {
+		return nil
+	}
+	_, err := ParseKindFilter(string(f))
+	return err
+}
+
 // MaxExternalOrigins bounds discovery metadata independently of fetch slots.
 const MaxExternalOrigins = 20
 
@@ -44,6 +70,7 @@ type Options struct {
 	MaxHTMLBytes   int64
 	MaxReferences  int
 	AllowedOrigins []string // Additional explicit HTTP(S) origins; empty keeps same-origin scope.
+	KindFilter     KindFilter
 }
 
 func DefaultOptions() Options {
@@ -71,6 +98,9 @@ var (
 func Extract(finalURL string, body []byte, options Options) (Result, error) {
 	if options.MaxHTMLBytes <= 0 || options.MaxReferences <= 0 {
 		return Result{}, errors.New("asset extraction limits must be positive")
+	}
+	if err := options.KindFilter.validate(); err != nil {
+		return Result{}, err
 	}
 	originNames, err := NormalizeOrigins(options.AllowedOrigins)
 	if err != nil {
@@ -112,6 +142,9 @@ func Extract(finalURL string, body []byte, options Options) (Result, error) {
 		return true
 	})
 	result := Result{References: make([]Reference, 0), ExternalOrigins: make([]ExternalOrigin, 0), InlineCSS: newInlineCSS("complete", "")}
+	if options.KindFilter == ScriptsOnly {
+		result.InlineCSS = newInlineCSS("skipped", "asset_kind_filter")
+	}
 	seen := make(map[string]bool)
 	origins := make(map[string]int)
 	pageKey := urlKey(page)
@@ -119,8 +152,10 @@ func Extract(finalURL string, body []byte, options Options) (Result, error) {
 		if inert(n) {
 			return false
 		}
-		collectInlineStyle(n, &result.InlineCSS)
-		raw, kind, declared := declaration(n)
+		if options.KindFilter != ScriptsOnly {
+			collectInlineStyle(n, &result.InlineCSS)
+		}
+		raw, kind, declared := declaration(n, options.KindFilter)
 		if !declared {
 			return true
 		}
@@ -170,12 +205,15 @@ func Extract(finalURL string, body []byte, options Options) (Result, error) {
 	return result, nil
 }
 
-func declaration(n *html.Node) (string, Kind, bool) {
+func declaration(n *html.Node, filter KindFilter) (string, Kind, bool) {
 	if n.Type != html.ElementNode {
 		return "", "", false
 	}
 	switch n.Data {
 	case "script":
+		if filter == StylesheetsOnly {
+			return "", "", false
+		}
 		src, ok := attribute(n, "src")
 		if !ok {
 			return "", "", false
@@ -198,6 +236,9 @@ func declaration(n *html.Node) (string, Kind, bool) {
 			return src, "", true // JSON data, import maps, and unknown script types.
 		}
 	case "link":
+		if filter == ScriptsOnly {
+			return "", "", false
+		}
 		rel, _ := attribute(n, "rel")
 		stylesheet := false
 		for _, token := range strings.FieldsFunc(rel, asciiSpace) {

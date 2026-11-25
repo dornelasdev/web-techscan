@@ -175,6 +175,31 @@ func TestDeduplicationAndLimits(t *testing.T) {
 	}
 }
 
+func TestKindFilterRunsBeforeURLDeduplication(t *testing.T) {
+	const markup = `<link rel="stylesheet" href="/shared"><script src="/shared"></script>
+<link rel="stylesheet" type="text/plain" href="/invalid-css">
+<script type="application/json" src="/invalid-js"></script>`
+	for _, tc := range []struct {
+		filter  assets.KindFilter
+		kind    assets.Kind
+		skipped int
+		dupes   int
+	}{
+		{"", assets.Stylesheet, 2, 1},
+		{assets.ScriptsOnly, assets.JavaScript, 1, 0},
+		{assets.StylesheetsOnly, assets.Stylesheet, 1, 0},
+	} {
+		options := assets.DefaultOptions()
+		options.KindFilter = tc.filter
+		got, err := assets.Extract("https://example.test/", []byte(markup), options)
+		want := assets.Reference{URL: "https://example.test/shared", Kind: tc.kind}
+		if err != nil || len(got.References) != 1 || got.References[0] != want || got.Skipped != tc.skipped || got.Duplicates != tc.dupes || got.Truncated {
+			t.Errorf("filter=%q references=%+v skipped=%d duplicates=%d truncated=%t err=%v",
+				tc.filter, got.References, got.Skipped, got.Duplicates, got.Truncated, err)
+		}
+	}
+}
+
 func TestExtractionInputFailures(t *testing.T) {
 	for _, raw := range []string{"not a URL", "ftp://example.test/", "https://private-user:private-password@example.test/"} {
 		got, err := assets.Extract(raw, nil, assets.DefaultOptions())

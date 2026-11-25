@@ -130,6 +130,7 @@ all selected assets must check the collection status and individual items.
 | `mode` | Currently `fingerprint_inspection`; supported rules inspect captured content without execution |
 | `budget` | Configured profile and four payload limits, including for skipped/empty collection scopes |
 | `allowed_origins` | Normalized explicitly configured origins, in input order after deduplication; always an array |
+| `kind_filter` | Optional `js` or `css` when explicitly selected. Omitted when both kinds are in scope. |
 | `inline_css` | Separate bounded local CSS inspection status/counts/limits/items; no bodies |
 | `status` | `complete` within bounded eligible scope, `incomplete`, or whole-pass `skipped` |
 | `reason` | Optional safe summary code |
@@ -152,6 +153,8 @@ raw error messages are never serialized. Queries remain present by default;
 Each external origin contains `origin` (scheme, normalized hostname and
 non-default port), `scripts`, and `stylesheets`. Counts describe otherwise valid
 direct declarations, including repeated URLs, excluded by the origin policy.
+With a kind filter, these counts and `skipped_declarations` reflect only the
+selected declaration kind. Terminal output includes the configured filter.
 No asset path/query/fragment, ownership assertion or technology finding is
 included. No external request occurs. Discovery continues beyond the fetch
 candidate limit; retained-origin counts continue after the origin cap is reached.
@@ -181,8 +184,10 @@ optional `reason`, and whole parsed `bytes`. Rejected bodies never reach detecti
 Truncation refers only to extra eligible style elements beyond the 20 slots;
 byte limits skip whole blocks without setting it. The first cap reason is
 `block_limit`, `block_byte_limit` or `total_byte_limit`. Whole-pass skips reuse the
-asset selection reason and have empty items/counts. Successful empty inspection
-is complete. Inline state is independent of network asset status/counters.
+asset selection reason and have empty items/counts. The `js` filter reports a
+separate inline skip with reason `asset_kind_filter` after successful extraction.
+Successful empty inspection is complete. Inline state is independent of network
+asset status and counters.
 
 Report construction and redaction copy inline item metadata; evidence keeps its
 block number and `inline_css` signals. Terminal output shows a separate inline

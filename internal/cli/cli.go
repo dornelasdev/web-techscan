@@ -37,6 +37,7 @@ Options:
   --prefer-html             Prefer HTML responses for pages, not assets (default false)
   --assets                  Inspect bounded JS/CSS assets and inline CSS; list skipped origins
   --asset-budget profile    Asset budget: standard or expanded (default standard; requires --assets)
+  --asset-kind kind         Inspect only js or css (default both; requires --assets)
   --asset-origin origin     Allow an additional asset origin (repeatable; requires --assets)
   --color mode              Color: auto, always, never (default auto)
   --no-color                Disable color, overriding --color
@@ -59,6 +60,7 @@ func Run(args []string, stdout, stderr io.Writer, version string) int {
 	showTechs := flags.Bool("techs", false, "List supported technologies")
 	collectAssets := flags.Bool("assets", false, "Inspect bounded JS/CSS assets and inline CSS; list skipped origins")
 	assetBudgetProfile := flags.String("asset-budget", "standard", "Asset budget profile: standard or expanded")
+	assetKind := flags.String("asset-kind", "", "Inspect only js or css")
 	var originInputs []string
 	flags.Func("asset-origin", "Allow an additional asset origin (repeatable; requires --assets)", func(value string) error {
 		// Validate after parsing so flag errors cannot echo rejected secrets.
@@ -104,7 +106,7 @@ func Run(args []string, stdout, stderr io.Writer, version string) int {
 				redactionFlag = true
 			}
 			switch f.Name {
-			case "timeout", "max-redirects", "max-body", "max-encoded-body", "allow-http-downgrade", "prefer-html", "assets", "asset-budget", "asset-origin":
+			case "timeout", "max-redirects", "max-body", "max-encoded-body", "allow-http-downgrade", "prefer-html", "assets", "asset-budget", "asset-kind", "asset-origin":
 				if fetchFlag == "" {
 					fetchFlag = f.Name
 				}
@@ -123,14 +125,27 @@ func Run(args []string, stdout, stderr io.Writer, version string) int {
 	if err != nil {
 		return usageError(stderr, err.Error())
 	}
-	budgetExplicit := false
+	var budgetExplicit, kindExplicit bool
 	flags.Visit(func(f *flag.Flag) {
-		if f.Name == "asset-budget" {
+		switch f.Name {
+		case "asset-budget":
 			budgetExplicit = true
+		case "asset-kind":
+			kindExplicit = true
 		}
 	})
 	if budgetExplicit && (!*collectAssets || *showVersion) {
 		return usageError(stderr, "--asset-budget requires a scan with --assets")
+	}
+	var kindFilter assets.KindFilter
+	if kindExplicit {
+		if !*collectAssets || *showVersion || flags.NArg() != 1 {
+			return usageError(stderr, "--asset-kind requires a scan with --assets")
+		}
+		kindFilter, err = assets.ParseKindFilter(*assetKind)
+		if err != nil {
+			return usageError(stderr, err.Error())
+		}
 	}
 	if len(originInputs) > 0 && (!*collectAssets || *showVersion || flags.NArg() != 1) {
 		return usageError(stderr, "--asset-origin requires a scan with --assets")
@@ -156,7 +171,8 @@ func Run(args []string, stdout, stderr io.Writer, version string) int {
 		if flags.Arg(0) == "" {
 			return usageError(stderr, "URL must not be empty")
 		}
-		return fetchPage(flags.Arg(0), options, presentation, *collectAssets, assets.CollectionOptions{Budget: budget, AllowedOrigins: allowedOrigins}, stdout, stderr)
+		assetOptions := assets.CollectionOptions{Budget: budget, AllowedOrigins: allowedOrigins, KindFilter: kindFilter}
+		return fetchPage(flags.Arg(0), options, presentation, *collectAssets, assetOptions, stdout, stderr)
 	default:
 		return usageError(stderr, "expected a single URL; place options before the URL")
 	}

@@ -74,6 +74,9 @@ Traversal is iterative. These are input/storage bounds, not a hard CPU deadline.
 References are returned in parsed document order. `Truncated` means at least one
 additional eligible distinct URL was not retained. `Skipped` counts ineligible
 script-src/stylesheet-href declarations, not every unselected HTML node.
+`Options.KindFilter` is empty for both kinds or `js` / `css` for one kind.
+Declarations outside that scope are excluded before origin discovery,
+deduplication, and candidate counters.
 `Duplicates` counts repeat URLs among the retained candidates; extra URLs beyond
 the cap are not stored merely to count their duplicates. No excluded URL/raw
 attribute text is copied into diagnostics. An empty successful result has a
@@ -135,6 +138,8 @@ Collection preserves inline data before asset requests. Whole-pass failures use
 the same safe skip reason for inline inspection. Inline status/truncation are
 independent of network status, attempt counts, encoded/decoded read usage,
 origins, profile and deadline. Expanded profiles do not change inline limits.
+With `KindFilter` set to `js`, inline CSS is skipped with `asset_kind_filter`
+when page extraction succeeds. The `css` filter includes bounded inline CSS.
 Network failures cannot discard already accepted inline blocks. The CLI supplies
 them as separate detector `InlineStyles`, never `AssetCSS` or synthetic URLs.
 
@@ -146,10 +151,10 @@ query-redaction and terminal-sanitization policies to all asset URLs.
 `Collect` retains the standard profile and same-origin scope. `BudgetForProfile` resolves exact
 `standard`/`expanded` names to independent value copies; `CollectWithBudget`
 accepts only an unchanged supported budget and rejects invalid configuration
-before selection or I/O. `CollectWithOptions` accepts a supported `Budget` and
-`AllowedOrigins`, validating both before selection/I/O. Existing collection APIs
-retain same-origin defaults. Normalized configured origins are independently
-copied into `Collection.AllowedOrigins`, even for empty/skipped passes; they are
+before selection or I/O. `CollectWithOptions` accepts a supported `Budget`,
+`AllowedOrigins`, and `KindFilter`, validating them before selection. Existing
+collection APIs retain same-origin defaults. Normalized configured origins are
+copied into `Collection.AllowedOrigins`, even for empty or skipped passes. They are
 scope metadata, not proof of requests. All collection paths take a final-page snapshot and
 the same context/deadline used for its fetch. Budget metadata survives canceled,
 unsupported and empty scopes. The CLI starts that context before requesting the

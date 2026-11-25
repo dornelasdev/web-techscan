@@ -43,7 +43,8 @@ type Collection struct {
 	InlineCSS                InlineCSSCollection
 	Budget                   Budget
 	AllowedOrigins           []string // Configured scope, not evidence of requests or ownership.
-	Status                   string   // complete within the bounded scope, incomplete, or skipped.
+	KindFilter               KindFilter
+	Status                   string // complete within the bounded scope, incomplete, or skipped.
 	Reason                   string
 	Truncated                bool
 	SkippedDeclarations      int
@@ -57,17 +58,18 @@ type Collection struct {
 	Captures                 []Capture // Never included in reports or passed as page HTML.
 }
 
-// CollectionOptions combines a supported budget with additional explicit origins.
+// CollectionOptions configures the budget, allowed origins and asset selection.
 type CollectionOptions struct {
 	Budget         Budget
 	AllowedOrigins []string
+	KindFilter     KindFilter
 }
 
 // Collect selects references only from the final HTML page. ctx must carry the
 // same deadline used for page fetching; it is never reset per asset. Failures
 // remain metadata, so valid page findings can still be reported.
 func Collect(ctx context.Context, client Fetcher, page fetch.Snapshot) Collection {
-	return collect(ctx, client, page, standardBudget(), nil)
+	return collect(ctx, client, page, CollectionOptions{Budget: standardBudget()})
 }
 
 // CollectWithBudget applies one supported profile without changing selection,
@@ -76,21 +78,30 @@ func CollectWithBudget(ctx context.Context, client Fetcher, page fetch.Snapshot,
 	return CollectWithOptions(ctx, client, page, CollectionOptions{Budget: budget})
 }
 
-// CollectWithOptions validates budget and explicit origins before selection/I/O.
+// CollectWithOptions validates its configuration before selection or I/O.
 // Allowed origins share all request, byte and deadline limits with same-origin assets.
 func CollectWithOptions(ctx context.Context, client Fetcher, page fetch.Snapshot, options CollectionOptions) (Collection, error) {
 	if err := options.Budget.validate(); err != nil {
+		return Collection{}, err
+	}
+	if err := options.KindFilter.validate(); err != nil {
 		return Collection{}, err
 	}
 	origins, err := NormalizeOrigins(options.AllowedOrigins)
 	if err != nil {
 		return Collection{}, err
 	}
-	return collect(ctx, client, page, options.Budget, origins), nil
+	options.AllowedOrigins = origins
+	return collect(ctx, client, page, options), nil
 }
 
-func collect(ctx context.Context, client Fetcher, page fetch.Snapshot, budget Budget, origins []string) Collection {
-	result := Collection{Budget: budget, AllowedOrigins: append([]string{}, origins...), Status: "complete", Items: make([]Item, 0), Captures: make([]Capture, 0), InlineCSS: newInlineCSS("skipped", "not_started")}
+func collect(ctx context.Context, client Fetcher, page fetch.Snapshot, options CollectionOptions) Collection {
+	budget := options.Budget
+	result := Collection{
+		Budget: budget, AllowedOrigins: append([]string{}, options.AllowedOrigins...), KindFilter: options.KindFilter,
+		Status: "complete", Items: make([]Item, 0), Captures: make([]Capture, 0),
+		InlineCSS: newInlineCSS("skipped", "not_started"),
+	}
 	if ctx.Err() != nil {
 		result.Status, result.Reason = "skipped", failureReason(ctx.Err())
 		result.InlineCSS.Reason = result.Reason
@@ -101,10 +112,11 @@ func collect(ctx context.Context, client Fetcher, page fetch.Snapshot, budget Bu
 		result.InlineCSS.Reason = result.Reason
 		return result
 	}
-	options := DefaultOptions()
-	options.MaxReferences = MaxAttempts
-	options.AllowedOrigins = origins
-	refs, err := Extract(page.FinalURL, page.Body, options)
+	extraction := DefaultOptions()
+	extraction.MaxReferences = MaxAttempts
+	extraction.AllowedOrigins = options.AllowedOrigins
+	extraction.KindFilter = options.KindFilter
+	refs, err := Extract(page.FinalURL, page.Body, extraction)
 	if err != nil {
 		result.Status, result.Reason = "skipped", "extraction_failed"
 		if errors.Is(err, ErrHTMLLimit) {

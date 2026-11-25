@@ -70,6 +70,8 @@ they can contain sensitive data and should not be printed directly.
 ## Asset inspection
 
 Enable with `--assets`. Default scans fetch only the page redirect chain.
+Both asset kinds are eligible by default. `--asset-kind js` selects scripts
+and skips inline CSS. `--asset-kind css` selects stylesheets and inline CSS.
 
 ### Selection
 
@@ -79,6 +81,9 @@ Enable with `--assets`. Default scans fetch only the page redirect chain.
 - Use the first non-inert base declaration and resolve against the final URL.
 - Keep same-origin HTTP(S) URLs and explicitly allowed origins, with strict URL validation.
 - Deduplicate resolved URLs and retain the first five eligible references.
+- Apply an explicit `--asset-kind js|css` filter before origin discovery,
+  deduplication, and the reference cap. Filtered-out declarations are outside
+  the inspection scope and contribute to none of those counts.
 - Ignore comments, templates, noscript, foreign markup, imports, source maps,
   preloads, guessed paths, and other linked pages.
 - Additional origins require repeatable `--asset-origin` with `--assets`.

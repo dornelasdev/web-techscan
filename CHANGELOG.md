@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Added `--asset-kind js|css` to limit `--assets` inspection to scripts or
+  CSS before selecting the first five eligible references. CSS mode includes
+  inline styles. Reports show the active filter.
+
 ## v0.4.0 — 2026-11-24
 
 Broader stack coverage and more control over asset inspection. The bundled

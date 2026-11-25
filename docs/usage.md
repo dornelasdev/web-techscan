@@ -37,6 +37,7 @@ updates, and prebuilt distribution are not provided.
 ./bin/webscan --prefer-html https://example.com
 ./bin/webscan --assets --redact-query --json https://example.com
 ./bin/webscan --assets --asset-budget expanded --json https://example.com
+./bin/webscan --assets --asset-kind js --json https://example.com
 ./bin/webscan --assets --asset-origin https://cdn.example.com --json https://example.com
 ./bin/webscan --timeout 10s --max-redirects 3 --max-body 1048576 https://example.com
 ./bin/webscan --redact-query --json 'https://example.com/page?token=secret'
@@ -58,6 +59,7 @@ help. URLs containing credentials are rejected; fragments are removed.
 | `--prefer-html` | false | Prefer HTML for page requests, not assets. |
 | `--assets` | false | Inspect eligible JS/CSS assets and inline CSS; list skipped external origins. |
 | `--asset-budget standard\|expanded` | standard | Select asset payload limits; requires `--assets`. |
+| `--asset-kind js\|css` | Both | Inspect only scripts or only CSS, including inline styles for CSS. Requires `--assets`. |
 | `--asset-origin origin` | — | Allow an additional exact asset origin; repeatable, requires `--assets`. |
 | `--redact-query` | false | Replace queries in report URLs. |
 | `--color auto\|always\|never` | auto | Set terminal color behavior. |
@@ -85,6 +87,14 @@ This can expose HTML signals when a server otherwise selects JSON. It does not
 execute JavaScript or guarantee HTML. Servers may ignore it or return HTTP 406;
 the returned response is inspected normally, without a fallback request.
 Findings describe that selected representation, not all representations of a URL.
+
+### Asset kind filter
+
+With `--assets --asset-kind js`, inspect script references in document order.
+Use `--asset-kind css` for stylesheet references and eligible inline styles.
+Omit the flag to inspect both kinds. The filter applies before the five-request
+cap, so excluded kinds use no slots. Skipped external origin counts reflect the
+selected kind. Terminal and JSON reports show the filter when supplied.
 
 ### External asset origins
 
@@ -171,7 +181,7 @@ finding, respectively. Listing them does not mean they have direct language rule
 `--techs` rejects a URL, `--version`, and explicitly supplied scan options:
 `--timeout`, `--max-redirects`, `--max-body`, `--max-encoded-body`,
 `--allow-http-downgrade`, `--prefer-html`, `--assets`, `--asset-budget`,
-`--asset-origin`, and `--redact-query`.
+`--asset-kind`, `--asset-origin`, and `--redact-query`.
 Explicit false values are also rejected. Color options are accepted; catalog
 output always remains plain.
 

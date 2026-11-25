@@ -8,6 +8,7 @@ type AssetReport struct {
 	InlineCSS                InlineCSSReport  `json:"inline_css"`
 	Budget                   AssetBudget      `json:"budget"`
 	AllowedOrigins           []string         `json:"allowed_origins"`
+	KindFilter               string           `json:"kind_filter,omitempty"`
 	Mode                     string           `json:"mode"`
 	Status                   string           `json:"status"`
 	Reason                   string           `json:"reason,omitempty"`
@@ -58,7 +59,8 @@ func NewAssetReport(collection assets.Collection) *AssetReport {
 			MaxTotalDecodedBytes: collection.Budget.MaxTotalDecodedBytes,
 			MaxTotalEncodedBytes: collection.Budget.MaxTotalEncodedBytes,
 		},
-		Mode: "fingerprint_inspection", Status: collection.Status, Reason: collection.Reason,
+		KindFilter: string(collection.KindFilter),
+		Mode:       "fingerprint_inspection", Status: collection.Status, Reason: collection.Reason,
 		Truncated: collection.Truncated, SkippedDeclarations: collection.SkippedDeclarations,
 		Duplicates: collection.Duplicates, Attempted: collection.Attempted, Collected: collection.Collected,
 		DecodedBytes: collection.Usage.Decoded, EncodedBytes: collection.Usage.Encoded,
