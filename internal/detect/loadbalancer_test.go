@@ -14,6 +14,7 @@ func TestLoadBalancerCookiePairs(t *testing.T) {
 	for _, tc := range []struct{ id, base, cors string }{
 		{"aws-alb", "AWSALB", "AWSALBCORS"},
 		{"aws-clb", "AWSELB", "AWSELBCORS"},
+		{"azure-application-gateway", "ApplicationGatewayAffinity", "ApplicationGatewayAffinityCORS"},
 	} {
 		t.Run(tc.id, func(t *testing.T) {
 			for _, names := range [][]string{
@@ -59,6 +60,8 @@ func TestLoadBalancerCoverageBoundaries(t *testing.T) {
 	for _, names := range [][]string{
 		{"AWSALB", "AWSELBCORS"}, {"AWSELB", "AWSALBCORS"},
 		{"AWSALBAPP-0", "AWSALBAPP-1"}, {"AWSALBTG", "AWSALBTGCORS"},
+		{"ARRAffinity", "ARRAffinityCORS"}, {"CustomAffinity", "CustomAffinityCORS"},
+		{"ApplicationGatewayAffinity", "AWSALBCORS"}, {"AWSALB", "ApplicationGatewayAffinityCORS"},
 		{"session", "route", "SERVERID"},
 	} {
 		if got := engine.Detect(detect.Input{CookieNames: names}); len(got) != 0 {
@@ -66,7 +69,7 @@ func TestLoadBalancerCoverageBoundaries(t *testing.T) {
 		}
 	}
 	got := engine.Detect(detect.Input{
-		CookieNames: []string{"AWSALB", "AWSALBCORS", "AWSELB", "AWSELBCORS"},
+		CookieNames: []string{"AWSALB", "AWSALBCORS", "AWSELB", "AWSELBCORS", "ApplicationGatewayAffinity", "ApplicationGatewayAffinityCORS"},
 		Headers:     http.Header{"CF-Ray": {"230b030023ae2822-SJC"}, "X-Powered-By": {"Express"}},
 	})
 	var ids []string
@@ -80,7 +83,7 @@ func TestLoadBalancerCoverageBoundaries(t *testing.T) {
 			t.Errorf("unexpected state or implication: %+v", finding)
 		}
 	}
-	if !reflect.DeepEqual(ids, []string{"aws-alb", "aws-clb", "cloudflare", "express"}) {
+	if !reflect.DeepEqual(ids, []string{"aws-alb", "aws-clb", "azure-application-gateway", "cloudflare", "express"}) {
 		t.Fatalf("unexpected mixed stack or extra capability inference: %v", ids)
 	}
 	if got := engine.Detect(detect.Input{}); len(got) != 0 {

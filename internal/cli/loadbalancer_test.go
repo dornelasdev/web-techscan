@@ -23,19 +23,21 @@ func TestLoadBalancerCookiesThroughCLI(t *testing.T) {
 	for _, tech := range []struct{ id, name, base, cors string }{
 		{"aws-alb", "AWS Application Load Balancer", "AWSALB", "AWSALBCORS"},
 		{"aws-clb", "AWS Classic Load Balancer", "AWSELB", "AWSELBCORS"},
+		{"azure-application-gateway", "Azure Application Gateway", "ApplicationGatewayAffinity", "ApplicationGatewayAffinityCORS"},
 	} {
 		for _, tc := range []struct {
-			name         string
-			start, final []string
-			status       int
-			want         bool
+			name                string
+			start, final, asset []string
+			status              int
+			want                bool
 		}{
-			{"pair", nil, []string{tech.base, tech.cors}, 200, true},
-			{"error-pair", nil, []string{tech.base, tech.cors}, 403, true},
-			{"duplicate-pair", nil, []string{tech.base, tech.cors, tech.base}, 200, true},
-			{"redirect-only", []string{tech.base, tech.cors}, nil, 200, false},
-			{"split-across-redirect", []string{tech.base}, []string{tech.cors}, 200, false},
-			{"cookie-values-only", nil, []string{"example"}, 200, false},
+			{name: "pair", final: []string{tech.base, tech.cors}, status: 200, want: true},
+			{name: "error-pair", final: []string{tech.base, tech.cors}, status: 403, want: true},
+			{name: "duplicate-pair", final: []string{tech.base, tech.cors, tech.base}, status: 200, want: true},
+			{name: "redirect-only", start: []string{tech.base, tech.cors}, status: 200},
+			{name: "split-across-redirect", start: []string{tech.base}, final: []string{tech.cors}, status: 200},
+			{name: "split-across-asset", final: []string{tech.base}, asset: []string{tech.cors}, status: 200},
+			{name: "cookie-values-only", final: []string{"example"}, status: 200},
 		} {
 			for _, format := range []string{"terminal", "json"} {
 				t.Run(tech.id+"/"+tc.name+"/"+format, func(t *testing.T) {
@@ -48,9 +50,18 @@ func TestLoadBalancerCookiesThroughCLI(t *testing.T) {
 						if r.Header.Get("Cookie") != "" {
 							replayed.Add(1)
 						}
-						names := tc.final
-						if r.URL.Path == "/start" {
+						var names []string
+						switch r.URL.Path {
+						case "/start":
 							names = tc.start
+						case "/final":
+							names = tc.final
+						case "/asset.js":
+							names = tc.asset
+						default:
+							t.Errorf("unexpected request: %s", r.URL.Path)
+							http.NotFound(w, r)
+							return
 						}
 						for _, name := range names {
 							http.SetCookie(w, &http.Cookie{Name: name, Value: secret, Path: "/"})
@@ -59,16 +70,32 @@ func TestLoadBalancerCookiesThroughCLI(t *testing.T) {
 							http.Redirect(w, r, "/final", http.StatusFound)
 							return
 						}
+						if r.URL.Path == "/asset.js" {
+							w.Header().Set("Content-Type", "application/javascript")
+							fmt.Fprint(w, "void 0;")
+							return
+						}
+						if tc.asset != nil {
+							w.Header().Set("Content-Type", "text/html")
+							w.WriteHeader(tc.status)
+							fmt.Fprint(w, `<script src="/asset.js"></script>`)
+							return
+						}
 						w.Header().Set("Content-Type", "text/plain")
 						w.WriteHeader(tc.status)
 						fmt.Fprint(w, tech.base+" "+tech.cors)
 					}))
 					defer server.Close()
-					url, wantRequests := server.URL+"/final", int32(1)
+					url, wantRedirects := server.URL+"/final", 0
 					if tc.start != nil {
-						url, wantRequests = server.URL+"/start", 2
+						url, wantRedirects = server.URL+"/start", 1
 					}
+					wantRequests := int32(1 + wantRedirects)
 					args := []string{"--no-color"}
+					if tc.asset != nil {
+						args = append(args, "--assets")
+						wantRequests++
+					}
 					if format == "json" {
 						args = append(args, "--json")
 					}
@@ -100,8 +127,11 @@ func TestLoadBalancerCookiesThroughCLI(t *testing.T) {
 					if tc.status >= 400 {
 						wantScope = "http_error_response"
 					}
-					if report.CatalogSize != engine.Len() || report.SchemaVersion != 1 || report.HTTPStatus != tc.status || report.ResponseScope != wantScope || len(report.Redirects) != int(wantRequests-1) {
+					if report.CatalogSize != engine.Len() || report.SchemaVersion != 1 || report.HTTPStatus != tc.status || report.ResponseScope != wantScope || len(report.Redirects) != wantRedirects {
 						t.Errorf("unexpected metadata: %+v", report)
+					}
+					if tc.asset != nil && (report.Assets == nil || report.Assets.Collected != 1) {
+						t.Errorf("expected a collected script, got %+v", report.Assets)
 					}
 					if !tc.want {
 						if report.Findings == nil || len(report.Findings) != 0 {

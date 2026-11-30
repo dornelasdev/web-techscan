@@ -2,9 +2,11 @@
 
 ## Unreleased
 
-- Added Fastly CDN detection from paired `X-Served-By` and `X-Timer` values
-  on the final response. The development catalog contains 47 technologies
+- Added Azure Application Gateway inference from its default affinity cookie
+  pair on the final response. The development catalog contains 48 technologies
   across ten categories.
+- Added Fastly CDN detection from paired `X-Served-By` and `X-Timer` values
+  on the final response.
 - Added `--tls` to show the negotiated TLS version, certificate issuer,
   and expiry for the final HTTPS response.
 - Added `--asset-kind js|css` to limit `--assets` inspection to scripts or

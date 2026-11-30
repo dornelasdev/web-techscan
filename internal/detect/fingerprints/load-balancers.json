@@ -28,6 +28,20 @@
           {"source": "cookie", "pattern": "^AWSELBCORS$"}
         ]
       }]
+    },
+    {
+      "id": "azure-application-gateway",
+      "name": "Azure Application Gateway",
+      "category": "load_balancer",
+      "rules": [{
+        "id": "stickiness-cookie-pair",
+        "state": "inferred",
+        "description": "ApplicationGatewayAffinity and ApplicationGatewayAffinityCORS cookie names suggest Azure Application Gateway",
+        "all": [
+          {"source": "cookie", "pattern": "^ApplicationGatewayAffinity$"},
+          {"source": "cookie", "pattern": "^ApplicationGatewayAffinityCORS$"}
+        ]
+      }]
     }
   ]
 }

@@ -88,6 +88,9 @@ func TestTechsCatalogOffline(t *testing.T) {
 				if !strings.Contains(stdout.String(), "\n  CDN/edge\n    Amazon CloudFront\n    Cloudflare\n    Fastly\n") {
 					t.Error("Fastly must appear in the alphabetically ordered CDN/edge category")
 				}
+				if !strings.Contains(stdout.String(), "\n  Load balancers\n    AWS Application Load Balancer\n    AWS Classic Load Balancer\n    Azure Application Gateway\n") {
+					t.Error("Azure Application Gateway must appear under Load balancers")
+				}
 				return
 			}
 			var report output.CatalogReport
@@ -188,6 +191,9 @@ func TestTechsCatalogOffline(t *testing.T) {
 			}
 			if got := byID["fastly"]; got.Name != "Fastly" || got.Category != "cdn" {
 				t.Errorf("missing or incorrect Fastly metadata: %+v", got)
+			}
+			if got := byID["azure-application-gateway"]; got.Name != "Azure Application Gateway" || got.Category != "load_balancer" {
+				t.Errorf("missing or incorrect Azure Application Gateway metadata: %+v", got)
 			}
 			for _, tech := range engine.Technologies() {
 				if got := byID[tech.ID]; got.Name != tech.Name || got.Category != string(tech.Category) {

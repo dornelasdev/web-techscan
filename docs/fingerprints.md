@@ -3,7 +3,7 @@
 [README](../README.md) · [Usage](usage.md) · [Policies](policies.md)
 
 Rules are embedded in the binary. Use `webscan --techs` to list its catalog.
-The development catalog contains 47 technologies across ten categories.
+The development catalog contains 48 technologies across ten categories.
 The v0.4.0 catalog contains 46.
 
 ## Evidence
@@ -1382,21 +1382,26 @@ Fastly reviewed 2026-11-30. [Cache-node header](https://www.fastly.com/documenta
 
 ## Load balancers
 
-Category: `load_balancer`. Reviewed 2026-10-07.
+Category: `load_balancer`.
 
 | Technology | Rule | Required cookie names | State |
 | --- | --- | --- | --- |
 | AWS Application Load Balancer | stickiness-cookie-pair | AWSALB and AWSALBCORS | inferred |
 | AWS Classic Load Balancer | stickiness-cookie-pair | AWSELB and AWSELBCORS | inferred |
+| Azure Application Gateway | stickiness-cookie-pair | ApplicationGatewayAffinity and ApplicationGatewayAffinityCORS | inferred |
 
-Require exact case-sensitive pairs on the final response. Single cookies,
-cross-redirect pairs, generic affinity names, application-based/target-group
-ALB cookies, disabled stickiness, and other configurations can be missed.
-No cookie-value/attribute checks or NLB detection. Names are reproducible by
-applications. Findings do not establish backend counts, routing, WAF use, or topology.
+Each rule requires both exact, case-sensitive cookie names on the final response.
+AWS application-based and target-group affinity cookies are outside this scope.
+The Azure rule covers the default pair. Custom names, legacy `ARRAffinity` names,
+and disabled affinity can limit coverage. Evidence comes from cookie names.
+Applications can reproduce those names, so findings remain inferred. Routing,
+backend counts, topology, and WAF status are outside the evidence.
 
-Sources: [ALB stickiness](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/edit-target-group-attributes.html),
+AWS rules reviewed 2026-10-07. [ALB stickiness](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/edit-target-group-attributes.html),
 [Classic LB stickiness](https://docs.aws.amazon.com/elasticloadbalancing/latest/classic/elb-sticky-sessions.html).
+
+Azure rule sources. [Default and custom affinity cookie names](https://learn.microsoft.com/en-us/azure/application-gateway/configuration-http-settings#cookie-based-affinity),
+[legacy affinity behavior](https://learn.microsoft.com/en-us/troubleshoot/azure/application-gateway/how-to-troubleshoot-application-gateway-session-affinity-issues).
 
 ## WAFs
 
