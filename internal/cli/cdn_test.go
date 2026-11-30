@@ -115,3 +115,94 @@ func TestCDNCoverageThroughCLI(t *testing.T) {
 		}
 	}
 }
+
+func TestFastlyUsesFinalPageHeaders(t *testing.T) {
+	const (
+		nodes = "cache-lis4821-LIS, cache-mad-lemc7654321-MAD"
+		timer = "S1796034567.123456,VS0,VE12"
+	)
+	for _, tc := range []struct {
+		name                             string
+		finalNodes, finalTimer, hopTimer bool
+	}{
+		{name: "final-header-pair", finalNodes: true, finalTimer: true},
+		{name: "hop-and-asset-only", hopTimer: true},
+		{name: "node-from-hop-and-timer-from-final", finalTimer: true},
+		{name: "node-from-final-and-timer-from-asset", finalNodes: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var requests atomic.Int32
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				requests.Add(1)
+				switch r.URL.Path {
+				case "/start":
+					w.Header().Set("X-Served-By", nodes)
+					if tc.hopTimer {
+						w.Header().Set("X-Timer", timer)
+					}
+					http.Redirect(w, r, "/page", http.StatusFound)
+				case "/page":
+					w.Header().Set("Content-Type", "text/html")
+					if tc.finalNodes {
+						w.Header().Set("X-Served-By", nodes)
+					}
+					if tc.finalTimer {
+						w.Header().Set("X-Timer", timer)
+					}
+					w.WriteHeader(http.StatusForbidden)
+					fmt.Fprint(w, `<script src="/asset"></script>`)
+				case "/asset":
+					w.Header().Set("Content-Type", "application/javascript")
+					w.Header().Set("X-Served-By", nodes)
+					w.Header().Set("X-Timer", timer)
+					fmt.Fprint(w, "void 0;")
+				default:
+					t.Errorf("unexpected request: %s", r.URL.Path)
+					http.NotFound(w, r)
+				}
+			}))
+			t.Cleanup(server.Close)
+			var stdout, stderr bytes.Buffer
+			if code := cli.Run([]string{"--json", "--assets", server.URL + "/start"}, &stdout, &stderr, "dev"); code != 0 || stderr.Len() != 0 {
+				t.Fatalf("exit=%d stderr=%s", code, &stderr)
+			}
+			var report output.Report
+			if err := json.Unmarshal(stdout.Bytes(), &report); err != nil {
+				t.Fatal(err)
+			}
+			if requests.Load() != 3 || report.HTTPStatus != 403 || report.ResponseScope != "http_error_response" || len(report.Redirects) != 1 ||
+				report.Assets == nil || report.Assets.Collected != 1 {
+				t.Fatalf("requests=%d report=%+v", requests.Load(), report)
+			}
+			wantFastly := tc.finalNodes && tc.finalTimer
+			if wantFastly {
+				if len(report.Findings) != 1 || report.Findings[0].ID != "fastly" || report.Findings[0].State != "detected" ||
+					report.Findings[0].Category != "cdn" || len(report.Findings[0].Evidence) != 1 {
+					t.Fatalf("unexpected findings: %+v", report.Findings)
+				}
+				e := report.Findings[0].Evidence[0]
+				if e.RuleID != "served-by-timer-headers" || e.AssetURL != "" || len(e.Signals) != 2 ||
+					e.Signals[0] != (output.Signal{Source: "header", Name: "X-Served-By"}) ||
+					e.Signals[1] != (output.Signal{Source: "header", Name: "X-Timer"}) {
+					t.Errorf("unexpected evidence: %+v", e)
+				}
+			} else if len(report.Findings) != 0 {
+				t.Fatalf("found evidence outside the final response: %+v", report.Findings)
+			}
+			var terminal bytes.Buffer
+			if err := output.Terminal(&terminal, report, false); err != nil {
+				t.Fatal(err)
+			}
+			if strings.Contains(terminal.String(), "✓ Fastly [CDN/edge]") != wantFastly {
+				t.Errorf("unexpected terminal output: %s", &terminal)
+			}
+			for _, body := range []string{stdout.String(), terminal.String()} {
+				for _, raw := range []string{"cache-lis4821-LIS", "cache-mad-lemc7654321-MAD", timer} {
+					if strings.Contains(body, raw) {
+						t.Errorf("raw header value exposed: %s", raw)
+					}
+				}
+			}
+		})
+	}
+}

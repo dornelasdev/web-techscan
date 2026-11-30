@@ -22,6 +22,30 @@
         "description": "Via header identifies Amazon CloudFront edge handling; not proof of the origin or enabled security features",
         "all": [{"source": "header", "name": "Via", "pattern": "(?i)^[ \\t]*[0-9]+(?:[.][0-9]+)?[ \\t]+[a-z0-9]+[.]cloudfront[.]net[ \\t]+\\(CloudFront\\)[ \\t]*$"}]
       }]
+    },
+    {
+      "id": "fastly",
+      "name": "Fastly",
+      "category": "cdn",
+      "rules": [
+        {
+          "id": "served-by-timer-headers",
+          "state": "detected",
+          "description": "Paired X-Served-By and X-Timer headers match Fastly edge handling",
+          "all": [
+            {
+              "source": "header",
+              "name": "X-Served-By",
+              "pattern": "^[ \\t]*cache-(?:[a-z]{3}[0-9]{4,5}|[a-z]{3}-[a-z]{4}[0-9]{7})-[A-Z]{3}(?:[ \\t]*,[ \\t]*cache-(?:[a-z]{3}[0-9]{4,5}|[a-z]{3}-[a-z]{4}[0-9]{7})-[A-Z]{3})*[ \\t]*$"
+            },
+            {
+              "source": "header",
+              "name": "X-Timer",
+              "pattern": "^[ \\t]*S[0-9]+[.][0-9]{6},[ \\t]*VS0,[ \\t]*VE[0-9]+[ \\t]*$"
+            }
+          ]
+        }
+      ]
     }
   ]
 }

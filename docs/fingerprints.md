@@ -3,7 +3,8 @@
 [README](../README.md) · [Usage](usage.md) · [Policies](policies.md)
 
 Rules are embedded in the binary. Use `webscan --techs` to list its catalog.
-The v0.4.0 catalog contains 46 technologies across ten categories.
+The development catalog contains 47 technologies across ten categories.
+The v0.4.0 catalog contains 46.
 
 ## Evidence
 
@@ -1347,22 +1348,37 @@ Python basis, and the Rails references use its Ruby implementation.
 
 ## CDN and edge providers
 
-Category: `cdn`. Reviewed 2026-10-07. Headers and product patterns are
-case-insensitive; outer spaces/tabs are accepted.
+Category: `cdn`. Header names are case-insensitive. Cloudflare and CloudFront
+patterns are case-insensitive. All three rules accept outer spaces and tabs.
 
 | Technology | Rule | Required evidence | State |
 | --- | --- | --- | --- |
 | Cloudflare | ray-header | CF-Ray: 16 hex digits, a hyphen, and a three-letter location suffix. | detected |
 | Amazon CloudFront | via-header | Standalone Via: numeric HTTP version, one alphanumeric cloudfront.net host label, and (CloudFront). | detected |
+| Fastly | served-by-timer-headers | A complete Fastly cache-node list in `X-Served-By` and a complete Fastly-shaped `X-Timer` in the same final response. | detected |
 
 Repeated fields are inspected independently. Comma-combined Via chains and
 other Ray formats are outside coverage. Server names, CF-Cache-Status, X-Cache,
 X-Amz-Cf-Id, and X-Amz-Cf-Pop do not independently match.
+
+Fastly uses case-sensitive values. Each node entry has a `cache-` prefix and a
+three-letter uppercase suffix. The middle uses either three lowercase letters
+and 4–5 digits or three lowercase letters, a hyphen, and four lowercase letters
+with seven digits. Comma-separated lists require every entry to match. The timer
+has a start timestamp with six fractional digits, `VS0`, and a `VE` duration in
+whole milliseconds. Both values are required. Customized or removed headers
+can limit coverage. Evidence reports the header names.
+
 Provider findings do not establish WAF/LB features, cache hits, origin hosting,
 or provider ordering. Amazon S3 has no fingerprint in this catalog.
 
-Sources: [Cloudflare response headers](https://developers.cloudflare.com/fundamentals/reference/http-headers/),
+Cloudflare and CloudFront reviewed 2026-10-07. [Cloudflare response headers](https://developers.cloudflare.com/fundamentals/reference/http-headers/),
 [CloudFront response behavior](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/RequestAndResponseBehaviorCustomOrigin.html).
+
+Fastly reviewed 2026-11-30. [Cache-node header](https://www.fastly.com/documentation/reference/http/http-headers/X-Served-By/),
+[timing header](https://www.fastly.com/documentation/reference/http/http-headers/X-Timer/),
+[classic examples](https://www.fastly.com/documentation/solutions/tutorials/full-site-delivery/introduction-to-cdn/4-configuring-caching/),
+[expanded node example](https://www.fastly.com/documentation/solutions/tutorials/compute/introduction-to-compute/4-adding-features-to-our-serverless-application/).
 
 ## Load balancers
 

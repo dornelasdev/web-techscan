@@ -85,6 +85,9 @@ func TestTechsCatalogOffline(t *testing.T) {
 				if strings.Count(stdout.String(), "\nWeb development\n") != 1 || strings.Count(stdout.String(), "\nInfrastructure\n") != 1 {
 					t.Error("each nonempty organization group must have one heading")
 				}
+				if !strings.Contains(stdout.String(), "\n  CDN/edge\n    Amazon CloudFront\n    Cloudflare\n    Fastly\n") {
+					t.Error("Fastly must appear in the alphabetically ordered CDN/edge category")
+				}
 				return
 			}
 			var report output.CatalogReport
@@ -182,6 +185,9 @@ func TestTechsCatalogOffline(t *testing.T) {
 			}
 			if got := byID["swiper"]; got.Name != "Swiper" || got.Category != "javascript_library" {
 				t.Errorf("missing or incorrect Swiper metadata: %+v", got)
+			}
+			if got := byID["fastly"]; got.Name != "Fastly" || got.Category != "cdn" {
+				t.Errorf("missing or incorrect Fastly metadata: %+v", got)
 			}
 			for _, tech := range engine.Technologies() {
 				if got := byID[tech.ID]; got.Name != tech.Name || got.Category != string(tech.Category) {

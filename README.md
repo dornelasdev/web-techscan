@@ -37,9 +37,10 @@ guarantees. Missing findings do not establish that a technology is absent.
 
 ## Coverage
 
-The v0.4.0 catalog includes 46 technologies across ten categories:
+The development catalog includes 47 technologies across ten categories:
 web frameworks, JavaScript frameworks, JavaScript libraries, UI frameworks, CMSs,
 languages, web servers, CDN/edge providers, load balancers, and WAFs.
+The v0.4.0 catalog includes 46.
 `--techs` organizes these under Web development and Infrastructure.
 Python and Ruby are inferred from Django and Rails findings, respectively;
 they are not independent language detections.

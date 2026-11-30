@@ -59,6 +59,66 @@ func TestCDNHeaders(t *testing.T) {
 	}
 }
 
+func TestFastlyHeaderPair(t *testing.T) {
+	engine := bundledEngine(t)
+	const (
+		legacy  = "cache-lis4821-LIS"
+		current = "cache-mad-lemc7654321-MAD"
+		timer   = "S1796034567.123456,VS0,VE12"
+	)
+	wantSignals := []detect.Signal{{Source: detect.Header, Name: "X-Served-By"}, {Source: detect.Header, Name: "X-Timer"}}
+	for _, tc := range []struct {
+		name         string
+		nodes, times []string
+		want         bool
+	}{
+		{"classic", []string{legacy}, []string{timer}, true},
+		{"expanded", []string{current}, []string{timer}, true},
+		{"mixed-list", []string{" \t" + legacy + "\t, " + current + "\t"}, []string{" \tS1796034567.123456, VS0,\tVE0 "}, true},
+		{"repeated", []string{"other", current, current}, []string{timer, timer}, true},
+		{"node-alone", []string{legacy}, nil, false},
+		{"timer-alone", nil, []string{timer}, false},
+		{"generic-node", []string{"cache-01"}, []string{timer}, false},
+		{"partial-expanded-node", []string{"cache-mad-lem7654321-MAD"}, []string{timer}, false},
+		{"surplus-node-part", []string{current + "-extra"}, []string{timer}, false},
+		{"bad-prefix", []string{"proxy " + legacy}, []string{timer}, false},
+		{"host-suffix", []string{legacy + ".example.test"}, []string{timer}, false},
+		{"foreign-entry", []string{legacy + ", proxy"}, []string{timer}, false},
+		{"trailing-comma", []string{current + ","}, []string{timer}, false},
+		{"embedded-empty-entry", []string{legacy + ",," + current}, []string{timer}, false},
+		{"newline", []string{current + "\n"}, []string{timer}, false},
+		{"custom-timer", []string{current}, []string{"32ms"}, false},
+		{"nonzero-start", []string{current}, []string{strings.Replace(timer, "VS0", "VS1", 1)}, false},
+		{"short-fraction", []string{current}, []string{"S1796034567.12345,VS0,VE12"}, false},
+		{"extra-timer-token", []string{current}, []string{timer + ",VE13"}, false},
+		{"negative-duration", []string{current}, []string{strings.Replace(timer, "VE12", "VE-12", 1)}, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			headers := http.Header{"x-served-by": tc.nodes, "X-TIMER": tc.times, "X-Cache": {"HIT"}}
+			got := engine.Detect(detect.Input{Headers: headers})
+			if !tc.want {
+				if len(got) != 0 {
+					t.Fatalf("unexpected findings: %+v", got)
+				}
+				return
+			}
+			if len(got) != 1 || got[0].ID != "fastly" || got[0].Name != "Fastly" || got[0].Category != detect.CDN || got[0].State != detect.Detected || len(got[0].Evidence) != 1 {
+				t.Fatalf("findings=%+v", got)
+			}
+			e := got[0].Evidence[0]
+			if e.RuleID != "served-by-timer-headers" || e.InferredFrom != "" || !reflect.DeepEqual(e.Signals, wantSignals) {
+				t.Errorf("evidence=%+v", e)
+			}
+		})
+	}
+	for _, headers := range []http.Header{{"Server": {"Fastly"}}, {"Via": {"1.1 varnish"}}} {
+		input := detect.Input{Headers: headers, HTML: []byte("X-Served-By: " + legacy + "\nX-Timer: " + timer), CookieNames: []string{legacy, timer}}
+		if got := engine.Detect(input); len(got) != 0 {
+			t.Errorf("unrelated headers and non-header values produced %+v", got)
+		}
+	}
+}
+
 func TestCDNCoverageBoundaries(t *testing.T) {
 	engine := bundledEngine(t)
 	// These may merit later rules, but are not enough for this initial coverage.
@@ -73,9 +133,11 @@ func TestCDNCoverageBoundaries(t *testing.T) {
 		}
 	}
 	got := engine.Detect(detect.Input{Headers: http.Header{
-		"CF-Ray": {"230b030023ae2822-SJC"},
-		"Via":    {"1.1 fixture123.cloudfront.net (CloudFront)"},
-		"Server": {"nginx"}, "X-Powered-By": {"Express"},
+		"CF-Ray":      {"230b030023ae2822-SJC"},
+		"Via":         {"1.1 fixture123.cloudfront.net (CloudFront)"},
+		"X-Served-By": {"cache-lis4821-LIS"},
+		"X-Timer":     {"S1796034567.123456,VS0,VE12"},
+		"Server":      {"nginx"}, "X-Powered-By": {"Express"},
 	}})
 	var ids []string
 	for _, finding := range got {
@@ -84,7 +146,7 @@ func TestCDNCoverageBoundaries(t *testing.T) {
 			t.Errorf("unexpected state or inferred relationship: %+v", finding)
 		}
 	}
-	if !reflect.DeepEqual(ids, []string{"cloudflare", "cloudfront", "express", "nginx"}) {
+	if !reflect.DeepEqual(ids, []string{"cloudflare", "cloudfront", "express", "fastly", "nginx"}) {
 		t.Fatalf("unexpected mixed stack or extra capability inference: %v", ids)
 	}
 	if got := engine.Detect(detect.Input{}); len(got) != 0 {
