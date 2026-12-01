@@ -2,9 +2,11 @@
 
 ## Unreleased
 
-- Added Azure Application Gateway inference from its default affinity cookie
-  pair on the final response. The development catalog contains 48 technologies
+- Added F5 WAF inference from the rejection page template shared by BIG-IP ASM
+  and F5 WAF for NGINX. The development catalog contains 49 technologies
   across ten categories.
+- Added Azure Application Gateway inference from its default affinity cookie
+  pair on the final response.
 - Added Fastly CDN detection from paired `X-Served-By` and `X-Timer` values
   on the final response.
 - Added `--tls` to show the negotiated TLS version, certificate issuer,

@@ -3,7 +3,7 @@
 [README](../README.md) · [Usage](usage.md) · [Policies](policies.md)
 
 Rules are embedded in the binary. Use `webscan --techs` to list its catalog.
-The development catalog contains 48 technologies across ten categories.
+The development catalog contains 49 technologies across ten categories.
 The v0.4.0 catalog contains 46.
 
 ## Evidence
@@ -1418,6 +1418,24 @@ quality or prove which rules are enabled. No challenge execution or bypass reque
 
 Reviewed 2026-10-07. Source:
 [CAPTCHA and challenge actions](https://docs.aws.amazon.com/waf/latest/developerguide/waf-captcha-and-challenge-actions.html).
+
+### F5 WAF
+
+Category: `waf`. Rule `rejection-page-html` reports an inferred finding from
+the template shared by BIG-IP ASM and F5 WAF for NGINX. The rule matches
+the beginning of the final HTML document. It requires the complete
+`Request Rejected` title, the exact rejection and administrator text at the
+start of the body, two line breaks, and a decimal support ID immediately
+followed by a line break, image tag, or body close.
+
+The rule allows HTML whitespace, tag case differences, an optional UTF-8 BOM,
+and a simple HTML doctype. The visible text is case-sensitive. HTTP status
+does not govern the match. The finding identifies the shared template, and
+the report omits the support ID. Allowed traffic, customized responses, and
+other template shapes can be missed.
+
+Reviewed 2026-12-01. [BIG-IP ASM example](https://my.f5.com/manage/s/article/K01056157) ·
+[F5 WAF for NGINX example](https://docs.nginx.com/nginx-ingress-controller/install/waf-helm/#validate-that-the-waf-works).
 
 ## Authoring and checks
 

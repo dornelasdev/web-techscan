@@ -11,6 +11,24 @@
         "description": "X-Amzn-Waf-Action header reports an AWS WAF challenge or CAPTCHA action; evidence describes this response, not the hidden origin",
         "all": [{"source": "header", "name": "X-Amzn-Waf-Action", "pattern": "^[ \\t]*(?:challenge|captcha)[ \\t]*$"}]
       }]
+    },
+    {
+      "id": "f5-waf",
+      "name": "F5 WAF",
+      "category": "waf",
+      "rules": [
+        {
+          "id": "rejection-page-html",
+          "state": "inferred",
+          "description": "Final HTML matches the rejection page template shared by F5 WAF products",
+          "all": [
+            {
+              "source": "html",
+              "pattern": "^\\x{FEFF}?[ \\t\\r\\n\\f]*(?:(?i:<!doctype[ \\t\\r\\n\\f]+html[ \\t\\r\\n\\f]*>)[ \\t\\r\\n\\f]*)?(?i:<html[ \\t\\r\\n\\f]*>)[ \\t\\r\\n\\f]*(?i:<head[ \\t\\r\\n\\f]*>)[ \\t\\r\\n\\f]*(?i:<title[ \\t\\r\\n\\f]*>)[ \\t\\r\\n\\f]*Request[ \\t\\r\\n\\f]+Rejected[ \\t\\r\\n\\f]*(?i:</title[ \\t\\r\\n\\f]*>)[ \\t\\r\\n\\f]*(?i:</head[ \\t\\r\\n\\f]*>)[ \\t\\r\\n\\f]*(?i:<body[ \\t\\r\\n\\f]*>)[ \\t\\r\\n\\f]*The[ \\t\\r\\n\\f]+requested[ \\t\\r\\n\\f]+URL[ \\t\\r\\n\\f]+was[ \\t\\r\\n\\f]+rejected[.][ \\t\\r\\n\\f]+Please[ \\t\\r\\n\\f]+consult[ \\t\\r\\n\\f]+with[ \\t\\r\\n\\f]+your[ \\t\\r\\n\\f]+administrator[.][ \\t\\r\\n\\f]*(?i:<br[ \\t\\r\\n\\f]*/?>)[ \\t\\r\\n\\f]*(?i:<br[ \\t\\r\\n\\f]*/?>)[ \\t\\r\\n\\f]*Your[ \\t\\r\\n\\f]+support[ \\t\\r\\n\\f]+ID[ \\t\\r\\n\\f]+is:[ \\t\\r\\n\\f]*[0-9]+[ \\t\\r\\n\\f]*(?:(?i:</body[ \\t\\r\\n\\f]*>)|(?i:<br[ \\t\\r\\n\\f]*/?>)|(?i:<img[ \\t\\r\\n\\f]+(?:[^<>\"']|\"[^\"<>]*\"|'[^'<>]*')*>))"
+            }
+          ]
+        }
+      ]
     }
   ]
 }

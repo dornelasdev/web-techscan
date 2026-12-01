@@ -37,7 +37,7 @@ guarantees. Missing findings do not establish that a technology is absent.
 
 ## Coverage
 
-The development catalog includes 48 technologies across ten categories:
+The development catalog includes 49 technologies across ten categories:
 web frameworks, JavaScript frameworks, JavaScript libraries, UI frameworks, CMSs,
 languages, web servers, CDN/edge providers, load balancers, and WAFs.
 The v0.4.0 catalog includes 46.

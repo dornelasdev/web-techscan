@@ -70,6 +70,8 @@ func TestBundledTaxonomy(t *testing.T) {
 			want = detect.CDN
 		case "aws-alb", "aws-clb", "azure-application-gateway":
 			want = detect.LoadBalancer
+		case "aws-waf", "f5-waf":
+			want = detect.WAF
 		case "php", "python", "ruby":
 			want = detect.Language
 		case "apache", "caddy", "gunicorn", "iis", "jetty", "kestrel", "litespeed", "nginx", "openresty", "tomcat", "uvicorn":
@@ -86,7 +88,7 @@ func TestBundledTaxonomy(t *testing.T) {
 		}
 		counts[tech.Category]++
 	}
-	if engine.Len() != 48 || len(counts) != 10 || counts[detect.Framework] != 11 || counts[detect.JSFramework] != 4 || counts[detect.JSLibrary] != 5 || counts[detect.UIFramework] != 4 || counts[detect.Language] != 3 || counts[detect.WebServer] != 11 || counts[detect.CDN] != 3 || counts[detect.LoadBalancer] != 3 {
+	if engine.Len() != 49 || len(counts) != 10 || counts[detect.Framework] != 11 || counts[detect.JSFramework] != 4 || counts[detect.JSLibrary] != 5 || counts[detect.UIFramework] != 4 || counts[detect.Language] != 3 || counts[detect.WebServer] != 11 || counts[detect.CDN] != 3 || counts[detect.LoadBalancer] != 3 || counts[detect.WAF] != 2 {
 		t.Fatalf("unexpected catalog taxonomy: size=%d counts=%v", engine.Len(), counts)
 	}
 }

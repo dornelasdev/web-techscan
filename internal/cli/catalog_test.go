@@ -91,6 +91,9 @@ func TestTechsCatalogOffline(t *testing.T) {
 				if !strings.Contains(stdout.String(), "\n  Load balancers\n    AWS Application Load Balancer\n    AWS Classic Load Balancer\n    Azure Application Gateway\n") {
 					t.Error("Azure Application Gateway must appear under Load balancers")
 				}
+				if !strings.Contains(stdout.String(), "\n  WAFs\n    AWS WAF\n    F5 WAF\n") {
+					t.Error("F5 WAF must appear under WAFs")
+				}
 				return
 			}
 			var report output.CatalogReport
@@ -194,6 +197,9 @@ func TestTechsCatalogOffline(t *testing.T) {
 			}
 			if got := byID["azure-application-gateway"]; got.Name != "Azure Application Gateway" || got.Category != "load_balancer" {
 				t.Errorf("missing or incorrect Azure Application Gateway metadata: %+v", got)
+			}
+			if got := byID["f5-waf"]; got.Name != "F5 WAF" || got.Category != "waf" {
+				t.Errorf("missing or incorrect F5 WAF metadata: %+v", got)
 			}
 			for _, tech := range engine.Technologies() {
 				if got := byID[tech.ID]; got.Name != tech.Name || got.Category != string(tech.Category) {
